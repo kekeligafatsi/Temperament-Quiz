@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Temperament Quiz</title>
+  <style>
+    /* ── Reset & Base ──────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --sanguine:   #FF6B35;
+      --choleric:   #F7C948;
+      --melancholic:#4A7FD6;
+      --phlegmatic: #4DBD88;
+      --bg:         #0F0F1A;
+      --card:       #1C1C2E;
+      --text:       #F0F0F0;
+      --muted:      #888;
+      --radius:     16px;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    /* ── Card Container ────────────────────────────────────── */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 40px 36px;
+      width: 100%;
+      max-width: 600px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    }
+
+    /* ── Screens ───────────────────────────────────────────── */
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    /* ── Welcome Screen ────────────────────────────────────── */
+    .welcome-emoji {
+      font-size: 64px;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .welcome-title {
+      font-size: 2rem;
+      font-weight: 800;
+      text-align: center;
+      line-height: 1.2;
+      margin-bottom: 12px;
+    }
+
+    .welcome-subtitle {
+      text-align: center;
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1.6;
+      margin-bottom: 32px;
+    }
+
+    /* Temperament color pills on welcome screen */
+    .pills {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 36px;
+    }
+
+    .pill {
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #000;
+    }
+
+    /* ── Buttons ───────────────────────────────────────────── */
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+
+    .btn:hover  { opacity: 0.9; }
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--sanguine), var(--choleric));
+      color: #000;
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 2px solid #444;
+      color: var(--text);
+      margin-top: 12px;
+    }
+
+    /* ── Progress Bar ──────────────────────────────────────── */
+    .progress-wrap {
+      margin-bottom: 28px;
+    }
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .progress-track {
+      background: #2E2E42;
+      border-radius: 999px;
+      height: 6px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--sanguine), var(--choleric));
+      transition: width 0.4s ease;
+    }
+
+    /* ── Question Screen ───────────────────────────────────── */
+    .question-text {
+      font-size: 1.25rem;
+      font-weight: 700;
+      line-height: 1.5;
+      margin-bottom: 28px;
+      min-height: 60px;
+    }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .option {
+      background: #252538;
+      border: 2px solid transparent;
+      border-radius: 12px;
+      padding: 16px 18px;
+      font-size: 0.95rem;
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.2s, background 0.2s, transform 0.1s;
+      line-height: 1.4;
+    }
+
+    .option:hover {
+      border-color: #555;
+      background: #2e2e48;
+    }
+
+    .option:active { transform: scale(0.99); }
+
+    /* When an option is selected */
+    .option.selected {
+      border-color: var(--sanguine);
+      background: rgba(255, 107, 53, 0.12);
+    }
+
+    /* ── Results Screen ────────────────────────────────────── */
+    .results-title {
+      font-size: 1.6rem;
+      font-weight: 800;
+      text-align: center;
+      margin-bottom: 6px;
+    }
+
+    .results-dominant {
+      text-align: center;
+      font-size: 1rem;
+      color: var(--muted);
+      margin-bottom: 32px;
+    }
+
+    .results-dominant span {
+      font-weight: 700;
+    }
+
+    /* Individual result bar rows */
+    .result-row {
+      margin-bottom: 20px;
+    }
+
+    .result-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .result-name {
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .result-pct {
+      font-weight: 800;
+      font-size: 1.1rem;
+    }
+
+    .bar-track {
+      background: #2E2E42;
+      border-radius: 999px;
+      height: 14px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      width: 0%;
+      transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* ── Descriptions ──────────────────────────────────────── */
+    .descriptions {
+      margin-top: 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .desc-card {
+      border-radius: 12px;
+      padding: 18px 20px;
+      border-left: 5px solid;
+    }
+
+    .desc-card h3 {
+      font-size: 1rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .desc-card p {
+      font-size: 0.88rem;
+      color: #ccc;
+      line-height: 1.6;
+    }
+
+    /* ── Fade transition ───────────────────────────────────── */
+    .fade-in {
+      animation: fadeIn 0.35s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── Mobile tweaks ─────────────────────────────────────── */
+    @media (max-width: 480px) {
+      .card { padding: 28px 20px; }
+      .welcome-title { font-size: 1.6rem; }
+      .question-text { font-size: 1.1rem; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="card">
+
+  <!-- ════════════════════════════════════════
+       SCREEN 1: WELCOME
+  ═════════════════════════════════════════ -->
+  <div class="screen active" id="screen-welcome">
+    <div class="welcome-emoji">🧠</div>
+    <h1 class="welcome-title">What's Your Temperament?</h1>
+    <p class="welcome-subtitle">
+      Answer 20 quick questions and discover your unique blend of the 4 classical temperaments.
+    </p>
+    <div class="pills">
+      <span class="pill" style="background:var(--sanguine);">Sanguine</span>
+      <span class="pill" style="background:var(--choleric);">Choleric</span>
+      <span class="pill" style="background:var(--melancholic); color:#fff;">Melancholic</span>
+      <span class="pill" style="background:var(--phlegmatic);">Phlegmatic</span>
+    </div>
+    <button class="btn btn-primary" onclick="startQuiz()">Start the Quiz →</button>
+  </div>
+
+  <!-- ════════════════════════════════════════
+       SCREEN 2: QUIZ
+  ═════════════════════════════════════════ -->
+  <div class="screen" id="screen-quiz">
+    <div class="progress-wrap">
+      <div class="progress-label">
+        <span>Question <span id="q-current">1</span> of 20</span>
+        <span id="q-pct">0%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+      </div>
+    </div>
+
+    <p class="question-text" id="question-text"></p>
+    <div class="options" id="options"></div>
+  </div>
+
+  <!-- ════════════════════════════════════════
+       SCREEN 3: RESULTS
+  ═════════════════════════════════════════ -->
+  <div class="screen" id="screen-results">
+    <h2 class="results-title">Your Temperament Blend</h2>
+    <p class="results-dominant" id="results-dominant"></p>
+
+    <div id="result-bars"></div>
+
+    <div class="descriptions" id="descriptions"></div>
+
+    <button class="btn btn-primary" style="margin-top:36px;" onclick="restartQuiz()">Retake the Quiz</button>
+  </div>
+
+</div><!-- /.card -->
+
+<script>
+  // ────────────────────────────────────────────────
+  // DATA: 20 Questions
+  // Each option maps to one of the 4 temperaments:
+  //   S = Sanguine | C = Choleric | M = Melancholic | P = Phlegmatic
+  // ────────────────────────────────────────────────
+  const questions = [
+    {
+      text: "At a social gathering, you tend to…",
+      options: [
+        { text: "Work the room — you love meeting everyone", type: "S" },
+        { text: "Take charge and keep things moving", type: "C" },
+        { text: "Have a deep conversation with one or two people", type: "M" },
+        { text: "Relax and enjoy the atmosphere in the background", type: "P" }
+      ]
+    },
+    {
+      text: "When you face a challenge, your first instinct is to…",
+      options: [
+        { text: "Talk it through with friends for support", type: "S" },
+        { text: "Attack it head-on immediately", type: "C" },
+        { text: "Analyze every angle before acting", type: "M" },
+        { text: "Wait and see how things unfold", type: "P" }
+      ]
+    },
+    {
+      text: "People who know you well would most likely describe you as…",
+      options: [
+        { text: "Fun, spontaneous, and full of energy", type: "S" },
+        { text: "Confident, decisive, and driven", type: "C" },
+        { text: "Thoughtful, sensitive, and creative", type: "M" },
+        { text: "Calm, reliable, and easy-going", type: "P" }
+      ]
+    },
+    {
+      text: "Your workspace or living space is usually…",
+      options: [
+        { text: "Colorful and lively — a bit messy but full of personality", type: "S" },
+        { text: "Organized around your current goals and projects", type: "C" },
+        { text: "Neat, carefully arranged, and everything has a place", type: "M" },
+        { text: "Comfortable, practical, and easy to navigate", type: "P" }
+      ]
+    },
+    {
+      text: "When making an important decision, you…",
+      options: [
+        { text: "Go with what feels exciting in the moment", type: "S" },
+        { text: "Decide quickly and move forward with confidence", type: "C" },
+        { text: "Research thoroughly and weigh every pro and con", type: "M" },
+        { text: "Seek a peaceful option that avoids conflict", type: "P" }
+      ]
+    },
+    {
+      text: "In a group project, your role naturally tends to be…",
+      options: [
+        { text: "The motivator who keeps energy and morale high", type: "S" },
+        { text: "The leader who sets the direction and delegates tasks", type: "C" },
+        { text: "The detail-checker who ensures quality and accuracy", type: "M" },
+        { text: "The peacekeeper who mediates and keeps harmony", type: "P" }
+      ]
+    },
+    {
+      text: "What drains your energy most?",
+      options: [
+        { text: "Being alone with nothing social going on", type: "S" },
+        { text: "Being micromanaged or told what to do", type: "C" },
+        { text: "Noise, chaos, and constant interruptions", type: "M" },
+        { text: "Conflict, tension, and confrontation", type: "P" }
+      ]
+    },
+    {
+      text: "Friends come to you most when they need…",
+      options: [
+        { text: "Fun, laughter, and a mood boost", type: "S" },
+        { text: "Honest, straight-to-the-point advice", type: "C" },
+        { text: "Someone who will truly listen and understand", type: "M" },
+        { text: "Calm, steady support without judgment", type: "P" }
+      ]
+    },
+    {
+      text: "When you experience strong emotions, you tend to…",
+      options: [
+        { text: "Express them openly and bounce back quickly", type: "S" },
+        { text: "Keep them in check — feelings don't drive your decisions", type: "C" },
+        { text: "Feel them deeply and for a long time", type: "M" },
+        { text: "Stay calm and rarely show strong emotion outwardly", type: "P" }
+      ]
+    },
+    {
+      text: "Your greatest natural strength is…",
+      options: [
+        { text: "Enthusiasm, charm, and the ability to inspire people", type: "S" },
+        { text: "Determination, leadership, and getting results", type: "C" },
+        { text: "Creativity, depth, and eye for detail", type: "M" },
+        { text: "Patience, dependability, and quiet consistency", type: "P" }
+      ]
+    },
+    {
+      text: "When something goes wrong, you tend to…",
+      options: [
+        { text: "Laugh it off and look for a positive spin", type: "S" },
+        { text: "Fix it immediately and move forward without dwelling", type: "C" },
+        { text: "Reflect carefully on what went wrong and why", type: "M" },
+        { text: "Accept it calmly and adapt without much fuss", type: "P" }
+      ]
+    },
+    {
+      text: "Your ideal weekend looks like…",
+      options: [
+        { text: "Spontaneous plans, new places, lots of people", type: "S" },
+        { text: "Working on a personal goal or exciting project", type: "C" },
+        { text: "A quiet creative, artistic, or intellectual activity", type: "M" },
+        { text: "A familiar, relaxed routine with people you love", type: "P" }
+      ]
+    },
+    {
+      text: "You get most frustrated when people are…",
+      options: [
+        { text: "Too serious, rigid, or unable to have fun", type: "S" },
+        { text: "Indecisive, slow, or overly cautious", type: "C" },
+        { text: "Shallow, careless, or lacking attention to detail", type: "M" },
+        { text: "Aggressive, pushy, or unnecessarily confrontational", type: "P" }
+      ]
+    },
+    {
+      text: "You feel most alive when…",
+      options: [
+        { text: "You're the center of attention and making people laugh", type: "S" },
+        { text: "You're achieving something meaningful and significant", type: "C" },
+        { text: "You create something beautiful or deeply personal", type: "M" },
+        { text: "Everything around you is peaceful and harmonious", type: "P" }
+      ]
+    },
+    {
+      text: "In a conflict, you usually…",
+      options: [
+        { text: "Try to smooth it over with humor or lightness", type: "S" },
+        { text: "Confront it directly and say exactly what you think", type: "C" },
+        { text: "Withdraw, process internally, and revisit it later", type: "M" },
+        { text: "Avoid it entirely and hope it resolves on its own", type: "P" }
+      ]
+    },
+    {
+      text: "Your biggest weakness tends to be…",
+      options: [
+        { text: "Disorganization, distractibility, and lack of follow-through", type: "S" },
+        { text: "Being too blunt, domineering, or impatient", type: "C" },
+        { text: "Overthinking, self-criticism, and perfectionism", type: "M" },
+        { text: "Being too passive, indecisive, or resistant to change", type: "P" }
+      ]
+    },
+    {
+      text: "When you meet someone new, you…",
+      options: [
+        { text: "Start talking immediately — you love new connections", type: "S" },
+        { text: "Quickly assess whether they're someone worth your time", type: "C" },
+        { text: "Observe carefully and open up slowly over time", type: "M" },
+        { text: "Are polite and friendly, but let them lead the conversation", type: "P" }
+      ]
+    },
+    {
+      text: "Your relationship with rules and structure is…",
+      options: [
+        { text: "You bend rules when it makes life more fun", type: "S" },
+        { text: "You set your own rules — and enforce them strictly", type: "C" },
+        { text: "You appreciate clear structure and follow it carefully", type: "M" },
+        { text: "You follow rules quietly and without complaint", type: "P" }
+      ]
+    },
+    {
+      text: "When choosing a gift for someone, you…",
+      options: [
+        { text: "Pick something fun, surprising, or experiential", type: "S" },
+        { text: "Choose something practical, high quality, and useful", type: "C" },
+        { text: "Spend a lot of time finding something deeply personal", type: "M" },
+        { text: "Go with something reliable that you know they'll love", type: "P" }
+      ]
+    },
+    {
+      text: "What motivates you most deeply?",
+      options: [
+        { text: "Recognition, applause, and being appreciated", type: "S" },
+        { text: "Results, accomplishment, and winning", type: "C" },
+        { text: "Purpose, meaning, and making a lasting impact", type: "M" },
+        { text: "Harmony, stability, and the happiness of those around you", type: "P" }
+      ]
+    }
+  ];
+
+  // ────────────────────────────────────────────────
+  // TEMPERAMENT METADATA
+  // ────────────────────────────────────────────────
+  const temperaments = {
+    S: {
+      name: "Sanguine",
+      color: "#FF6B35",
+      emoji: "🌟",
+      tagline: "The Enthusiast",
+      description: "You are warm, sociable, and full of energy. You light up every room you enter and have a gift for inspiring others. Your strengths include enthusiasm, creativity, and the ability to connect with almost anyone — but you may struggle with focus, follow-through, and impulsivity."
+    },
+    C: {
+      name: "Choleric",
+      color: "#F7C948",
+      emoji: "🔥",
+      tagline: "The Leader",
+      description: "You are bold, decisive, and results-driven. You have a natural ability to take charge, set goals, and move people toward them. Your strengths include confidence, determination, and strategic thinking — but watch for tendencies toward impatience, bluntness, and the need to control."
+    },
+    M: {
+      name: "Melancholic",
+      color: "#4A7FD6",
+      emoji: "🌊",
+      tagline: "The Thinker",
+      description: "You are deep, thoughtful, and highly principled. You notice details others miss and bring a rare depth of feeling and creativity to everything you do. Your strengths include empathy, precision, and idealism — but you may battle perfectionism, self-criticism, and overthinking."
+    },
+    P: {
+      name: "Phlegmatic",
+      color: "#4DBD88",
+      emoji: "🌿",
+      tagline: "The Peacemaker",
+      description: "You are calm, steady, and deeply reliable. You are the person everyone counts on — patient, diplomatic, and quietly strong. Your strengths include consistency, empathy, and conflict resolution — but you may need to work on assertiveness, motivation, and embracing change."
+    }
+  };
+
+  // ────────────────────────────────────────────────
+  // STATE
+  // ────────────────────────────────────────────────
+  let currentQuestion = 0;
+  let scores = { S: 0, C: 0, M: 0, P: 0 };
+
+  // ────────────────────────────────────────────────
+  // HELPERS: show/hide screens
+  // ────────────────────────────────────────────────
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    const el = document.getElementById(id);
+    el.classList.add('active');
+    el.classList.add('fade-in');
+    setTimeout(() => el.classList.remove('fade-in'), 400);
+  }
+
+  // ────────────────────────────────────────────────
+  // START QUIZ
+  // ────────────────────────────────────────────────
+  function startQuiz() {
+    currentQuestion = 0;
+    scores = { S: 0, C: 0, M: 0, P: 0 };
+    showScreen('screen-quiz');
+    renderQuestion();
+  }
+
+  // ────────────────────────────────────────────────
+  // RENDER CURRENT QUESTION
+  // ────────────────────────────────────────────────
+  function renderQuestion() {
+    const q = questions[currentQuestion];
+    const total = questions.length;
+
+    // Update progress
+    const pct = Math.round((currentQuestion / total) * 100);
+    document.getElementById('q-current').textContent = currentQuestion + 1;
+    document.getElementById('q-pct').textContent = pct + '%';
+    document.getElementById('progress-fill').style.width = pct + '%';
+
+    // Update question text
+    document.getElementById('question-text').textContent = q.text;
+
+    // Shuffle and render options
+    const optionsEl = document.getElementById('options');
+    optionsEl.innerHTML = '';
+
+    // Shuffle options so the same temperament isn't always in the same position
+    const shuffled = [...q.options].sort(() => Math.random() - 0.5);
+
+    shuffled.forEach(opt => {
+      const btn = document.createElement('button');
+      btn.className = 'option';
+      btn.textContent = opt.text;
+      btn.onclick = () => selectOption(btn, opt.type, optionsEl);
+      optionsEl.appendChild(btn);
+    });
+  }
+
+  // ────────────────────────────────────────────────
+  // HANDLE OPTION SELECTION
+  // ────────────────────────────────────────────────
+  function selectOption(btn, type, optionsEl) {
+    // Highlight selection briefly
+    optionsEl.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
+    btn.classList.add('selected');
+
+    // Disable all options to prevent double-clicking
+    optionsEl.querySelectorAll('.option').forEach(o => o.disabled = true);
+
+    // Score the answer
+    scores[type]++;
+
+    // Advance to next question after a short delay
+    setTimeout(() => {
+      currentQuestion++;
+      if (currentQuestion < questions.length) {
+        renderQuestion();
+      } else {
+        showResults();
+      }
+    }, 350);
+  }
+
+  // ────────────────────────────────────────────────
+  // SHOW RESULTS
+  // ────────────────────────────────────────────────
+  function showResults() {
+    const total = questions.length;
+
+    // Calculate percentages
+    const results = Object.entries(scores).map(([key, score]) => ({
+      key,
+      score,
+      pct: Math.round((score / total) * 100)
+    }));
+
+    // Sort highest to lowest for display
+    results.sort((a, b) => b.pct - a.pct);
+
+    // Find dominant temperament
+    const dominant = temperaments[results[0].key];
+
+    // Set dominant label
+    document.getElementById('results-dominant').innerHTML =
+      `Your dominant temperament is <span style="color:${dominant.color}">${dominant.emoji} ${dominant.name} — ${dominant.tagline}</span>`;
+
+    // Render bars
+    const barsEl = document.getElementById('result-bars');
+    barsEl.innerHTML = '';
+
+    results.forEach(r => {
+      const t = temperaments[r.key];
+      barsEl.innerHTML += `
+        <div class="result-row">
+          <div class="result-label">
+            <span class="result-name" style="color:${t.color}">${t.emoji} ${t.name}</span>
+            <span class="result-pct" style="color:${t.color}">${r.pct}%</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill" id="bar-${r.key}" style="background:${t.color}"></div>
+          </div>
+        </div>
+      `;
+    });
+
+    // Render descriptions
+    const descEl = document.getElementById('descriptions');
+    descEl.innerHTML = '';
+
+    results.forEach(r => {
+      const t = temperaments[r.key];
+      descEl.innerHTML += `
+        <div class="desc-card" style="background:${t.color}18; border-color:${t.color}">
+          <h3 style="color:${t.color}">${t.emoji} ${t.name} (${r.pct}%)</h3>
+          <p>${t.description}</p>
+        </div>
+      `;
+    });
+
+    showScreen('screen-results');
+
+    // Animate bars after screen is visible
+    setTimeout(() => {
+      results.forEach(r => {
+        const bar = document.getElementById('bar-' + r.key);
+        if (bar) bar.style.width = r.pct + '%';
+      });
+    }, 100);
+  }
+
+  // ────────────────────────────────────────────────
+  // RESTART
+  // ────────────────────────────────────────────────
+  function restartQuiz() {
+    showScreen('screen-welcome');
+  }
+</script>
+
+</body>
+</html>
